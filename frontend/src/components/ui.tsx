@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 
@@ -78,8 +79,17 @@ export function Badge({ tone = 'neutral', children }: { tone?: keyof typeof badg
  * Accessible modal dialog with a dimmed backdrop. Rendered into document.body via
  * a portal: a transformed ancestor (e.g. a card's hover lift) would otherwise
  * become the containing block for `position: fixed` and clip the dialog.
+ * Closes on Escape or a click on the backdrop.
  */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
