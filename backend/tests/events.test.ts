@@ -126,3 +126,99 @@ describe('GET /api/events/:id', () => {
     expect(res.body.error).toBe('Event 999 not found');
   });
 });
+
+describe('PUT /api/events/:id (admin only)', () => {
+  it('updates the given fields and keeps the rest', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api
+      .put(`/api/events/${body.event.id}`)
+      .set('Authorization', admin)
+      .send({ name: 'Rock Night II', price: 650 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.event).toMatchObject({ name: 'Rock Night II', price: 650, venue: 'Arena Pune', code: 'ROCK-2027' });
+  });
+
+  it('allows an event to keep its own code', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api.put(`/api/events/${body.event.id}`).set('Authorization', admin).send({ code: 'rock-2027' });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects changing the code to another event's code (409)", async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    await api.post('/api/events').set('Authorization', admin).send(sampleEvent({ code: 'TAKEN' }));
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api.put(`/api/events/${body.event.id}`).set('Authorization', admin).send({ code: 'taken' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('An event with code TAKEN already exists');
+  });
+
+  it('validates the new values', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api.put(`/api/events/${body.event.id}`).set('Authorization', admin).send({ seatsAvailable: -1 });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an empty update', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api.put(`/api/events/${body.event.id}`).set('Authorization', admin).send({});
+
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 404 for an unknown event and 403 for non-admins', async () => {
+    const { api, adminToken, userToken } = buildTestApp();
+    const admin = await adminToken();
+    const user = await userToken();
+
+    expect((await api.put('/api/events/42').set('Authorization', admin).send({ name: 'x' })).status).toBe(404);
+    expect((await api.put('/api/events/42').set('Authorization', user).send({ name: 'x' })).status).toBe(403);
+  });
+});
+
+describe('DELETE /api/events/:id (admin only)', () => {
+  it('deletes the event', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+    const { body } = await api.post('/api/events').set('Authorization', admin).send(sampleEvent());
+
+    const res = await api.delete(`/api/events/${body.event.id}`).set('Authorization', admin);
+
+    expect(res.status).toBe(204);
+    expect((await api.get(`/api/events/${body.event.id}`).set('Authorization', admin)).status).toBe(404);
+  });
+
+  it('returns 404 for an unknown event and 403 for non-admins', async () => {
+    const { api, adminToken, userToken } = buildTestApp();
+    const admin = await adminToken();
+    const user = await userToken();
+
+    expect((await api.delete('/api/events/42').set('Authorization', admin)).status).toBe(404);
+    expect((await api.delete('/api/events/42').set('Authorization', user)).status).toBe(403);
+  });
+
+  it('rejects a malformed id with 400', async () => {
+    const { api, adminToken } = buildTestApp();
+    const admin = await adminToken();
+
+    expect((await api.delete('/api/events/abc').set('Authorization', admin)).status).toBe(400);
+  });
+});
