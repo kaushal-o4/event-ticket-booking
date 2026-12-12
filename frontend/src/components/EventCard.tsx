@@ -48,7 +48,11 @@ export function EventCard({ event, onBooked }: Props) {
             <span>{event.venue}</span>
           </p>
           <p className="flex items-center gap-1.5 text-sm text-slate-400">
-            <span aria-hidden="true">🗓</span>
+            {/* Inline SVG: the 🗓 emoji rendered as a boxed "1" on Windows fonts. */}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-brand-400" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" />
+            </svg>
             <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
           </p>
         </div>

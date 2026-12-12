@@ -158,7 +158,7 @@ cd frontend && npm test          # UI rules and components
   </tr>
   <tr>
     <td><img src="docs/screenshots/09-mobile.png" alt="Mobile layout"><br><sub>Mobile layout</sub></td>
-    <td></td>
+    <td><img src="docs/screenshots/10-admin-edit.png" alt="Edit event form"><br><sub>Admin: editing an existing event</sub></td>
   </tr>
 </table>
 
@@ -169,7 +169,7 @@ The full report is in [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Latest local r
 | Suite | Test files | Tests | Result |
 |-------|-----------:|------:|--------|
 | Backend (`npx vitest run --coverage`) | 8 | 86 | all passing |
-| Frontend (`npx vitest run`) | 6 | 28 | all passing |
+| Frontend (`npx vitest run`) | 7 | 31 | all passing |
 
 Backend coverage (V8): **96.93% statements, 92.72% branches, 97.91% functions, 98.5% lines**.
 
