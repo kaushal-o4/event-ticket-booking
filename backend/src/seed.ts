@@ -37,7 +37,7 @@ const demoEvents: Array<{
   code: string; name: string; venue: string; category: Category;
   description: string; days: number; hour: number; price: number; seats: number;
 }> = [
-  { code: 'SUFI-PUNE', name: 'Sufi Nights Live', venue: 'Mahalaxmi Lawns, Pune', category: 'concert', description: 'An evening of soulful Bollywood hits under the stars.', days: 6, hour: 19, price: 1499, seats: 250 },
+  { code: 'SUFI-PUNE', name: 'Sufi Nights Live', venue: 'Mahalaxmi Lawns, Pune', category: 'concert', description: 'An evening of soulful Sufi and qawwali under the stars.', days: 6, hour: 19, price: 1499, seats: 250 },
   { code: 'JSCONF-BLR', name: 'JSConf India 2027', venue: 'NIMHANS Convention Centre, Bengaluru', category: 'conference', description: 'Two tracks of talks on modern JavaScript, tooling and the web platform.', days: 12, hour: 9, price: 2999, seats: 400 },
   { code: 'IPL-MI-CSK', name: 'Mumbai vs Chennai', venue: 'Wankhede Stadium, Mumbai', category: 'sports', description: 'The classic rivalry, live from Wankhede.', days: 18, hour: 19, price: 1200, seats: 3 },
   { code: 'HAMLET-DEL', name: 'Hamlet', venue: 'Kamani Auditorium, Delhi', category: 'theatre', description: "Shakespeare's tragedy in a fresh, modern staging.", days: 9, hour: 18, price: 650, seats: 120 },
