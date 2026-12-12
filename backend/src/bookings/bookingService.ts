@@ -7,14 +7,14 @@ import type { EventRepository } from '../events/eventRepository';
 import { parse } from '../validation';
 import type { Booking, BookingRepository, BookingWithEvent } from './bookingRepository';
 
-const wholeNumberAtLeastOne = (field: string) =>
-  z
-    .number({ error: `${field} must be a number` })
-    .int(`${field} must be a whole number`)
-    .min(1, `${field} must be at least 1`);
+// parse() prefixes the field name, so messages read "tickets: must be at least 1".
+const wholeNumberAtLeastOne = z
+  .number({ error: 'must be a number' })
+  .int('must be a whole number')
+  .min(1, 'must be at least 1');
 
-const bookSchema = z.object({ tickets: wholeNumberAtLeastOne('tickets') });
-const addSeatsSchema = z.object({ seats: wholeNumberAtLeastOne('seats').max(100_000) });
+const bookSchema = z.object({ tickets: wholeNumberAtLeastOne });
+const addSeatsSchema = z.object({ seats: wholeNumberAtLeastOne.max(100_000, 'must be at most 100000') });
 
 /** API shape: money in rupees rather than paise. */
 export type BookingDto = Omit<Booking, 'totalPriceCents'> & { totalPrice: number };
