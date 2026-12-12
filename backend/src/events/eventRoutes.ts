@@ -22,8 +22,22 @@ export function eventRoutes(events: EventService): Router {
     res.status(201).json({ event: events.create(req.body) });
   });
 
+  // Must be registered before "/:id" so "search" is not read as an id.
+  router.get('/search', (req, res) => {
+    res.json({ events: events.search(req.query) });
+  });
+
   router.get('/:id', (req, res) => {
     res.json({ event: events.get(idParam(req.params.id)) });
+  });
+
+  router.put('/:id', requireAdmin, (req, res) => {
+    res.json({ event: events.update(idParam(req.params.id), req.body) });
+  });
+
+  router.delete('/:id', requireAdmin, (req, res) => {
+    events.delete(idParam(req.params.id));
+    res.status(204).end();
   });
 
   return router;

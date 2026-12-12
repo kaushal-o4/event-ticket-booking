@@ -27,6 +27,32 @@ const eventFields = {
 
 const createSchema = z.object(eventFields);
 
+// The description default only applies on create; on update a missing
+// description must mean "leave it alone", not "reset it to empty".
+const updateSchema = z
+  .object({ ...eventFields, description: z.string().trim().max(2000) })
+  .partial()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), 'Provide at least one field to update');
+
+/** Query-string numbers arrive as text, so coerce them but keep a clear message. */
+const queryNumber = z.coerce.number({ error: 'must be a number' }).min(0, 'cannot be negative');
+
+const searchSchema = z
+  .object({
+    name: z.string().trim().optional(),
+    venue: z.string().trim().optional(),
+    category: eventFields.category.optional(),
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+    minPrice: queryNumber.optional(),
+    maxPrice: queryNumber.optional(),
+  })
+  .refine(
+    (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
+    { message: 'minPrice must not be greater than maxPrice', path: ['minPrice'] },
+  )
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: 'from must be before to', path: ['from'] });
+
 export class EventService {
   constructor(
     private readonly events: EventRepository,
@@ -53,6 +79,45 @@ export class EventService {
 
   get(id: number): EventDto {
     return toEventDto(this.findOrThrow(id));
+  }
+
+  /**
+   * Searches by any combination of filters. Without a `from` date only upcoming
+   * events are returned, matching what users see on the dashboard.
+   */
+  search(query: unknown): EventDto[] {
+    const q = parse(searchSchema, query);
+    return this.events
+      .search({
+        name: q.name || undefined,
+        venue: q.venue || undefined,
+        category: q.category,
+        from: q.from ?? this.clock.now().toISOString(),
+        to: q.to,
+        minPriceCents: q.minPrice === undefined ? undefined : toCents(q.minPrice),
+        maxPriceCents: q.maxPrice === undefined ? undefined : toCents(q.maxPrice),
+      })
+      .map(toEventDto);
+  }
+
+  /** Partial update: only the fields sent are changed. */
+  update(id: number, input: unknown): EventDto {
+    const existing = this.findOrThrow(id);
+    const changes = parse(updateSchema, input);
+    if (changes.code) this.assertCodeIsFree(changes.code, id);
+
+    const { price, ...rest } = changes;
+    const definedRest = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+    const updated = this.events.update({
+      ...existing,
+      ...definedRest,
+      ...(price === undefined ? {} : { priceCents: toCents(price) }),
+    });
+    return toEventDto(updated);
+  }
+
+  delete(id: number): void {
+    if (!this.events.delete(id)) throw new NotFoundError(`Event ${id} not found`);
   }
 
   private findOrThrow(id: number) {

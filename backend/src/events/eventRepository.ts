@@ -29,6 +29,19 @@ const toEvent = (row: EventRow): Event => ({
 
 export type NewEvent = Omit<Event, 'id'>;
 
+/** All filters are optional; dates are ISO strings, prices are in paise. */
+export interface EventFilter {
+  name?: string;
+  venue?: string;
+  category?: Category;
+  from?: string;
+  to?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+}
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+
 export class EventRepository {
   constructor(private readonly db: Db) {}
 
@@ -47,6 +60,61 @@ export class EventRepository {
       .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at, id')
       .all(isoDate) as EventRow[];
     return rows.map(toEvent);
+  }
+
+  /** Builds a parameterised WHERE clause from whichever filters are present. */
+  search(filter: EventFilter): Event[] {
+    const clauses: string[] = [];
+    const params: Record<string, string | number> = {};
+
+    if (filter.name) {
+      clauses.push("name LIKE @name ESCAPE '\\'");
+      params.name = `%${escapeLike(filter.name)}%`;
+    }
+    if (filter.venue) {
+      clauses.push("venue LIKE @venue ESCAPE '\\'");
+      params.venue = `%${escapeLike(filter.venue)}%`;
+    }
+    if (filter.category) {
+      clauses.push('category = @category');
+      params.category = filter.category;
+    }
+    if (filter.from) {
+      clauses.push('starts_at >= @from');
+      params.from = filter.from;
+    }
+    if (filter.to) {
+      clauses.push('starts_at <= @to');
+      params.to = filter.to;
+    }
+    if (filter.minPriceCents !== undefined) {
+      clauses.push('price_cents >= @minPriceCents');
+      params.minPriceCents = filter.minPriceCents;
+    }
+    if (filter.maxPriceCents !== undefined) {
+      clauses.push('price_cents <= @maxPriceCents');
+      params.maxPriceCents = filter.maxPriceCents;
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = this.db.prepare(`SELECT * FROM events ${where} ORDER BY starts_at, id`).all(params) as EventRow[];
+    return rows.map(toEvent);
+  }
+
+  update(event: Event): Event {
+    this.db
+      .prepare(
+        `UPDATE events SET code = @code, name = @name, venue = @venue, category = @category,
+           description = @description, starts_at = @startsAt, price_cents = @priceCents,
+           seats_available = @seatsAvailable
+         WHERE id = @id`,
+      )
+      .run(event);
+    return event;
+  }
+
+  delete(id: number): boolean {
+    return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
   }
 
   create(event: NewEvent): Event {
