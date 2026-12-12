@@ -105,6 +105,7 @@ export class EventService {
     const existing = this.findOrThrow(id);
     const changes = parse(updateSchema, input);
     if (changes.code) this.assertCodeIsFree(changes.code, id);
+    if (changes.startsAt) this.assertInFuture(changes.startsAt);
 
     const { price, ...rest } = changes;
     const definedRest = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));

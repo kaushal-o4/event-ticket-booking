@@ -33,6 +33,9 @@ export function createApp({ db, clock, jwtSecret, corsOrigin }: AppDeps) {
   app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
   app.use(express.json());
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
   app.use('/api/auth', authRoutes(auth));
   app.use('/api/events', requireAuth(auth), eventRoutes(events), eventBookingRoutes(bookings));
   app.use('/api/bookings', requireAuth(auth), bookingRoutes(bookings));
