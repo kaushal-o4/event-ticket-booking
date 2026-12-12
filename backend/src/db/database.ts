@@ -27,6 +27,18 @@ CREATE TABLE IF NOT EXISTS events (
   created_at      TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events (starts_at);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id           INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  event_id          INTEGER NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+  tickets           INTEGER NOT NULL CHECK (tickets >= 1),
+  total_price_cents INTEGER NOT NULL CHECK (total_price_cents >= 0),
+  status            TEXT    NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
+  booked_at         TEXT    NOT NULL,
+  cancelled_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id);
 `;
 
 /**

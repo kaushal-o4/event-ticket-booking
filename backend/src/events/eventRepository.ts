@@ -113,6 +113,22 @@ export class EventRepository {
     return event;
   }
 
+  /**
+   * Atomically takes `count` seats. The WHERE guard means two concurrent
+   * bookings can never push seats below zero. Returns false if not enough.
+   */
+  takeSeats(id: number, count: number): boolean {
+    return (
+      this.db
+        .prepare('UPDATE events SET seats_available = seats_available - ? WHERE id = ? AND seats_available >= ?')
+        .run(count, id, count).changes > 0
+    );
+  }
+
+  addSeats(id: number, count: number): void {
+    this.db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(count, id);
+  }
+
   delete(id: number): boolean {
     return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
   }
