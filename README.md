@@ -6,7 +6,7 @@ Admins create, edit and delete events and add seats.
 
 | Layer    | Tech |
 |----------|------|
-| Backend  | Node.js 22, TypeScript, Express 5, SQLite (`better-sqlite3`, file-backed), JWT, `bcryptjs`, `zod` |
+| Backend  | Node.js 22, TypeScript, Express 5, SQLite (Node's built-in `node:sqlite`, file-backed, no native build), JWT, `bcryptjs`, `zod` |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router 7 |
 | Tests    | Vitest, Supertest (API), Testing Library + jsdom (UI), V8 coverage |
 
@@ -86,7 +86,7 @@ All routes except register, login and health need `Authorization: Bearer <token>
 
 ## Running locally
 
-Prerequisites: **Node.js 22+** and npm.
+Prerequisites: **Node.js 22.13+** (for the built-in `node:sqlite` module) and npm.
 
 ```bash
 git clone https://github.com/kaushal-o4/event-ticket-booking.git
@@ -171,7 +171,7 @@ The full report is in [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Latest local r
 | Backend (`npx vitest run --coverage`) | 8 | 86 | all passing |
 | Frontend (`npx vitest run`) | 7 | 31 | all passing |
 
-Backend coverage (V8): **96.93% statements, 92.72% branches, 97.91% functions, 98.5% lines**.
+Backend coverage (V8): **97% statements, 92.72% branches, 97.93% functions, 98.54% lines**.
 
 How the tests were written:
 - **Red → green → refactor.** Each feature starts with a `test(...)` commit containing failing specs (marked `red`), followed by a `feat(...)` commit that makes them pass (`green`), with refactors only on a green suite. `git log --oneline` shows the sequence.

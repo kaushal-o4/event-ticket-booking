@@ -46,19 +46,19 @@ export class EventRepository {
   constructor(private readonly db: Db) {}
 
   findById(id: number): Event | undefined {
-    const row = this.db.prepare('SELECT * FROM events WHERE id = ?').get(id) as EventRow | undefined;
+    const row = this.db.prepare('SELECT * FROM events WHERE id = ?').get(id) as unknown as EventRow | undefined;
     return row && toEvent(row);
   }
 
   findByCode(code: string): Event | undefined {
-    const row = this.db.prepare('SELECT * FROM events WHERE code = ?').get(code) as EventRow | undefined;
+    const row = this.db.prepare('SELECT * FROM events WHERE code = ?').get(code) as unknown as EventRow | undefined;
     return row && toEvent(row);
   }
 
   listStartingAfter(isoDate: string): Event[] {
     const rows = this.db
       .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at, id')
-      .all(isoDate) as EventRow[];
+      .all(isoDate) as unknown as EventRow[];
     return rows.map(toEvent);
   }
 
@@ -97,7 +97,7 @@ export class EventRepository {
     }
 
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const rows = this.db.prepare(`SELECT * FROM events ${where} ORDER BY starts_at, id`).all(params) as EventRow[];
+    const rows = this.db.prepare(`SELECT * FROM events ${where} ORDER BY starts_at, id`).all(params) as unknown as EventRow[];
     return rows.map(toEvent);
   }
 
@@ -109,7 +109,17 @@ export class EventRepository {
            seats_available = @seatsAvailable
          WHERE id = @id`,
       )
-      .run(event);
+      .run({
+        id: event.id,
+        code: event.code,
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        description: event.description,
+        startsAt: event.startsAt,
+        priceCents: event.priceCents,
+        seatsAvailable: event.seatsAvailable,
+      });
     return event;
   }
 

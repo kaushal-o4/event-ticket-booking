@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Clock } from '../clock';
-import type { Db } from '../db/database';
+import { inTransaction, type Db } from '../db/database';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { toEventDto, type Event, type EventDto } from '../events/event';
 import type { EventRepository } from '../events/eventRepository';
@@ -40,7 +40,7 @@ export class BookingService {
     const { tickets } = parse(bookSchema, input);
     const now = this.clock.now();
 
-    const booking = this.db.transaction(() => {
+    const booking = inTransaction(this.db, () => {
       const event = this.findEvent(eventId);
       this.assertNotStarted(event, now, 'This event has already started and can no longer be booked');
       if (event.seatsAvailable === 0) throw new ValidationError('This event is sold out');
@@ -56,7 +56,7 @@ export class BookingService {
         bookedAt: now.toISOString(),
         cancelledAt: null,
       });
-    })();
+    });
 
     return toBookingDto(booking);
   }
@@ -65,7 +65,7 @@ export class BookingService {
   cancel(userId: number, bookingId: number): BookingDto {
     const now = this.clock.now();
 
-    const cancelled = this.db.transaction(() => {
+    const cancelled = inTransaction(this.db, () => {
       const booking = this.bookings.findById(bookingId);
       if (!booking) throw new NotFoundError(`Booking ${bookingId} not found`);
       if (booking.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
@@ -77,7 +77,7 @@ export class BookingService {
       this.bookings.markCancelled(booking.id, now.toISOString());
       this.events.addSeats(event.id, booking.tickets);
       return { ...booking, status: 'cancelled' as const, cancelledAt: now.toISOString() };
-    })();
+    });
 
     return toBookingDto(cancelled);
   }

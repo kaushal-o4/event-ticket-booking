@@ -1,8 +1,8 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type Db = Database.Database;
+export type Db = DatabaseSync;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -43,15 +43,32 @@ CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id);
 
 /**
  * Opens (or creates) the SQLite database and applies the schema.
- * Pass ':memory:' in tests; the running app always uses a file on disk.
+ * Uses Node's built-in SQLite (node:sqlite), so there is no native module to
+ * compile. Pass ':memory:' in tests; the running app always uses a file on disk.
  */
 export function openDatabase(filename: string): Db {
   if (filename !== ':memory:') {
     fs.mkdirSync(path.dirname(path.resolve(filename)), { recursive: true });
   }
-  const db = new Database(filename);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  const db = new DatabaseSync(filename);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
   db.exec(SCHEMA);
   return db;
+}
+
+/**
+ * Runs `work` inside a transaction: commits if it returns, rolls back if it
+ * throws (so a rejected booking never leaves seats half-updated).
+ */
+export function inTransaction<T>(db: Db, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
