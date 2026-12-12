@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EventItem } from '../api/types'
 import { formatPrice } from '../lib/eventRules'
@@ -21,6 +22,8 @@ function makeEvent(overrides: Partial<EventItem> = {}): EventItem {
     ...overrides,
   }
 }
+
+afterEach(cleanup)
 
 describe('EventCard', () => {
   it('renders the event details', () => {

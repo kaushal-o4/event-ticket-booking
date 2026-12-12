@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, ApiError } from '../api/client'
 import type { Booking, EventItem } from '../api/types'
@@ -31,7 +32,10 @@ function setup() {
   }
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('BookingDialog', () => {
   it('starts at one ticket and updates the total when tickets increase', async () => {
