@@ -12,6 +12,6 @@ Claude Code saves them in (one JSON event per line), unedited and unsummarised.
 | `claude-code-subagent-a314aec04a350c666.jsonl` | Sub-agent: README and "My AI Usage" section |
 
 Redactions (as the brief allows): email addresses → `[redacted-email]`, my name in an
-unrelated email snippet → `[redacted-name]`, local home-folder paths → `<HOME>`.
-Nothing else was changed. The main session was exported just before the final push,
-so its last few messages (pushing to GitHub and filling in the submission form) are not included.
+unrelated email snippet → `[redacted-name]`, local home-folder paths → `<HOME>`, phone number → `[redacted-phone]`, a student ID → `[redacted-id]`.
+Nothing else was changed. The main session was exported again after the form was submitted,
+so it covers the whole session up to this final push.
