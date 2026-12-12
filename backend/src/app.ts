@@ -1,11 +1,15 @@
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
+import { requireAuth } from './auth/authMiddleware';
 import { authRoutes } from './auth/authRoutes';
 import { AuthService } from './auth/authService';
 import { UserRepository } from './auth/userRepository';
 import type { Clock } from './clock';
 import type { Db } from './db/database';
 import { AppError } from './errors';
+import { EventRepository } from './events/eventRepository';
+import { eventRoutes } from './events/eventRoutes';
+import { EventService } from './events/eventService';
 
 export interface AppDeps {
   db: Db;
@@ -18,12 +22,14 @@ export interface AppDeps {
 export function createApp({ db, clock, jwtSecret, corsOrigin }: AppDeps) {
   const users = new UserRepository(db);
   const auth = new AuthService(users, clock, jwtSecret);
+  const events = new EventService(new EventRepository(db), clock);
 
   const app = express();
   app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
   app.use(express.json());
 
   app.use('/api/auth', authRoutes(auth));
+  app.use('/api/events', requireAuth(auth), eventRoutes(events));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Route not found' });
